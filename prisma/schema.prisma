@@ -1,0 +1,175 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Artifact {
+  id              String           @id @default(cuid())
+  title           String
+  description     String?
+  objectType      String?          
+  culture         String?
+  period          String?
+  dateCreated     String?
+  materials       String?
+  dimensions      String?
+  acquisitionDate DateTime?
+  originCountry   String?
+  location        String?          
+  isPublicDomain  Boolean          @default(true)
+  license         String?          // CC0, CC BY, etc.
+  externalId      String?          // ID from external museum API
+  externalUrl     String?          // link to original source
+  externalSource  ExternalSource?  @relation(fields: [externalSourceId], references: [id])
+  externalSourceId String?
+
+
+  media           Media[]
+  artists         ArtifactArtist[]
+  collections     ArtifactCollection[]
+  tags            ArtifactTag[]
+  comments        Comment[]
+  favorites       Favorite[]
+  ratings         Rating[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Media {
+  id          String   @id @default(cuid())
+  artifact    Artifact  @relation(fields: [artifactId], references: [id])
+  artifactId  String
+  type        String    // image, video, 3d, audio
+  url         String
+  thumbnail   String?
+  credit      String?
+  license     String?
+  isPrimary   Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+}
+
+model Artist {
+  id          String           @id @default(cuid())
+  name        String
+  birthYear   String?
+  deathYear   String?
+  nationality String?
+  biography   String?
+  externalId  String?
+  externalUrl String?
+  artifacts   ArtifactArtist[]
+  createdAt   DateTime @default(now())
+}
+
+model ArtifactArtist {
+  id         String   @id @default(cuid())
+  artifact   Artifact @relation(fields: [artifactId], references: [id])
+  artifactId String
+  artist     Artist   @relation(fields: [artistId], references: [id])
+  artistId   String
+  role       String?  // painter, sculptor, engraver, etc.
+}
+
+model Collection {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+  coverImage  String?
+  artifacts   ArtifactCollection[]
+  createdAt   DateTime @default(now())
+}
+
+model ArtifactCollection {
+  id           String    @id @default(cuid())
+  artifact     Artifact  @relation(fields: [artifactId], references: [id])
+  artifactId   String
+  collection   Collection @relation(fields: [collectionId], references: [id])
+  collectionId String
+}
+
+model Tag {
+  id       String        @id @default(cuid())
+  name     String        @unique
+  artifacts ArtifactTag[]
+}
+
+model ArtifactTag {
+  id         String   @id @default(cuid())
+  artifact   Artifact @relation(fields: [artifactId], references: [id])
+  artifactId String
+  tag        Tag      @relation(fields: [tagId], references: [id])
+  tagId      String
+}
+
+model User {
+  id          String      @id @default(cuid())
+  name        String
+  email       String      @unique
+  password    String
+  favorites   Favorite[]
+  comments    Comment[]
+  ratings     Rating[]
+  createdAt   DateTime    @default(now())
+}
+
+model Favorite {
+  id         String   @id @default(cuid())
+  user       User     @relation(fields: [userId], references: [id])
+  userId     String
+  artifact   Artifact @relation(fields: [artifactId], references: [id])
+  artifactId String
+  createdAt  DateTime @default(now())
+}
+
+model Comment {
+  id         String   @id @default(cuid())
+  user       User     @relation(fields: [userId], references: [id])
+  userId     String
+  artifact   Artifact @relation(fields: [artifactId], references: [id])
+  artifactId String
+  content    String
+  createdAt  DateTime @default(now())
+}
+
+model Rating {
+  id         String   @id @default(cuid())
+  user       User     @relation(fields: [userId], references: [id])
+  userId     String
+  artifact   Artifact @relation(fields: [artifactId], references: [id])
+  artifactId String
+  score      Int      // 1–5 rating
+  createdAt  DateTime @default(now())
+}
+
+model ExternalSource {
+  id        String   @id @default(cuid())
+  name      String
+  baseUrl   String
+  apiKey    String?     
+  docsUrl   String?
+  artifacts Artifact[]
+  imports   ImportLog[]
+  createdAt DateTime @default(now())
+}
+
+model ImportLog {
+  id            String   @id @default(cuid())
+  externalId    String
+  externalSource ExternalSource @relation(fields: [externalSourceId], references: [id])
+  externalSourceId String
+  status        String
+  message       String?
+  importedAt    DateTime @default(now())
+}
+
